@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ branding.clinicName }} - Recepcionista Virtual</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #fafaf9;
+            --surface: #ffffff;
+            --border: rgba(0,0,0,0.08);
+            --text: #1a1a1a;
+            --text-muted: #6b7280;
+            --accent: #0E6BA8;
+            --accent-light: #E0F2FE;
+            --accent-dark: #064773;
+            --bubble-bot: #f3f4f6;
+            --radius: 20px;
+            --shadow: 0 4px 24px rgba(0,0,0,0.05);
+            --success: #059669;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: linear-gradient(135deg, #f0f4f8 0%, #e8ecf1 100%);
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; padding: 1rem;
+        }
+        .chat-widget {
+            width: 100%; max-width: 420px; height: 680px;
+            background: var(--surface); border-radius: 24px;
+            box-shadow: var(--shadow); display: flex; flex-direction: column;
+            overflow: hidden; border: 1px solid var(--border);
+        }
+        .chat-header {
+            padding: 16px 18px; background: white;
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; gap: 12px; flex-shrink: 0;
+        }
+        .clinic-logo {
+            width: 44px; height: 44px; border-radius: 12px;
+            background: var(--accent); display: flex; align-items: center;
+            justify-content: center; color: white; font-size: 20px;
+            font-weight: 600; flex-shrink: 0;
+        }
+        .header-info .name { font-size: 15px; font-weight: 600; color: var(--text); }
+        .header-info .subtitle { font-size: 12px; color: var(--success); display: flex; align-items: center; gap: 5px; }
+        .online-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); display: inline-block; }
+        .messages {
+            flex: 1; padding: 16px; overflow-y: auto;
+            display: flex; flex-direction: column; gap: 10px;
+            scroll-behavior: smooth; background: #fdfcfb;
+        }
+        .msg { display: flex; flex-direction: column; max-width: 85%; animation: fadeInUp 0.3s ease; }
+        .msg.bot { align-self: flex-start; }
+        .msg.user { align-self: flex-end; }
+        .bubble {
+            padding: 10px 14px; border-radius: 18px;
+            font-size: 13.5px; line-height: 1.5; word-wrap: break-word;
+        }
+        .msg.bot .bubble { background: var(--bubble-bot); color: var(--text); border-bottom-left-radius: 6px; }
+        .msg.user .bubble { background: var(--accent); color: white; border-bottom-right-radius: 6px; }
+        .msg-time { font-size: 10px; color: var(--text-muted); margin-top: 4px; padding: 0 6px; }
+        .msg.user .msg-time { text-align: right; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .quick-replies { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px 4px; flex-shrink: 0; }
+        .quick-reply {
+            font-family: inherit; font-size: 12.5px; padding: 8px 16px;
+            border-radius: 20px; border: 1px solid var(--border);
+            background: white; color: var(--text); cursor: pointer;
+            transition: all 0.2s; white-space: nowrap; font-weight: 500;
+        }
+        .quick-reply:hover { background: var(--accent-light); border-color: var(--accent); color: var(--accent-dark); }
+        .quick-reply.primary { background: var(--accent); color: white; border: none; }
+        .quick-reply.primary:hover { background: var(--accent-dark); }
+        .slot-card {
+            background: white; border: 1px solid var(--border); border-radius: 12px;
+            padding: 10px 14px; margin: 6px 0; cursor: pointer;
+            transition: all 0.2s; display: flex; justify-content: space-between; align-items: center;
+        }
+        .slot-card:hover { border-color: var(--accent); background: var(--accent-light); }
+        .typing-indicator {
+            display: flex; gap: 4px; padding: 10px 14px;
+            background: var(--bubble-bot); border-radius: 18px;
+            border-bottom-left-radius: 6px; width: fit-content; align-self: flex-start;
+        }
+        .typing-dot { width: 7px; height: 7px; border-radius: 50%; background: #9ca3af; animation: typingBounce 1.2s infinite; }
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typingBounce { 0%,80%,100%{transform:scale(0.7);opacity:0.4} 40%{transform:scale(1);opacity:1} }
+        .input-row {
+            display: flex; gap: 8px; align-items: center;
+            padding: 12px 16px; border-top: 1px solid var(--border);
+            flex-shrink: 0; background: white;
+        }
+        .input-row input {
+            flex: 1; font-family: inherit; font-size: 13px;
+            padding: 10px 16px; border: 1px solid var(--border);
+            border-radius: 24px; background: var(--bg); outline: none;
+            transition: border 0.2s;
+        }
+        .input-row input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(14,107,168,0.1); }
+        .send-btn {
+            width: 40px; height: 40px; border-radius: 50%; border: none;
+            background: var(--accent); color: white; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s; flex-shrink: 0;
+        }
+        .send-btn:hover { background: var(--accent-dark); }
+        .send-btn:disabled { background: #d1d5db; cursor: not-allowed; }
+        .chat-footer {
+            text-align: center; font-size: 11px; color: var(--text-muted);
+            padding: 8px; border-top: 1px solid var(--border); flex-shrink: 0;
+        }
+    </style>
+</head>
+<body>
+<div class="chat-widget">
+    <div class="chat-header">
+        <div class="clinic-logo">🦷</div>
+        <div class="header-info">
+            <div class="name">{{ branding.clinicName }}</div>
+            <div class="subtitle"><span class="online-dot"></span> {{ branding.recepcionistaNombre }} · Recepción online</div>
+        </div>
+    </div>
+    <div class="messages" id="messages"></div>
+    <div class="quick-replies" id="quickReplies"></div>
+    <div class="input-row">
+        <input type="text" id="userInput" placeholder="Escribe tu consulta..." autocomplete="off" />
+        <button class="send-btn" id="sendBtn" title="Enviar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+        </button>
+    </div>
+    <div class="chat-footer">🦷 {{ branding.clinicName }} · Respuesta inmediata</div>
+</div>
+
+<script>
+    // Datos de la clínica inyectados desde el servidor
+    const BRANDING = {{ branding | tojson }};
+    const SERVER_URL = '/api/chat';
+
+    let conversation = [];
+    let waitingForPicker = false;
+
+    const messagesDiv = document.getElementById('messages');
+    const quickRepliesDiv = document.getElementById('quickReplies');
+    const userInput = document.getElementById('userInput');
+    const sendBtn = document.getElementById('sendBtn');
+
+    // ── Funciones de UI ────────────────────────────────────
+    function addMessage(role, text, html = false) {
+        const div = document.createElement('div');
+        div.className = `msg ${role}`;
+        const time = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+        div.innerHTML = html 
+            ? `<div class="bubble">${text}</div><div class="msg-time">${time}</div>`
+            : `<div class="bubble">${escapeHtml(text)}</div><div class="msg-time">${time}</div>`;
+        messagesDiv.appendChild(div);
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+
+    function showTyping() {
+        const div = document.createElement('div');
+        div.className = 'msg bot';
+        div.id = 'typingIndicator';
+        div.innerHTML = '<div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>';
+        messagesDiv.appendChild(div);
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    function hideTyping() {
+        const el = document.getElementById('typingIndicator');
+        if (el) el.remove();
+    }
+
+    function setQuickReplies(buttons) {
+        quickRepliesDiv.innerHTML = '';
+        if (!buttons || buttons.length === 0) return;
+        buttons.forEach(btn => {
+            const b = document.createElement('button');
+            b.className = btn.primary ? 'quick-reply primary' : 'quick-reply';
+            b.textContent = btn.text;
+            b.addEventListener('click', () => handleUserMessage(btn.value));
+            quickRepliesDiv.appendChild(b);
+        });
+    }
+
+    // ── Selectores de fecha y hora ────────────────────────
+    function getAvailableDates() {
+        const dates = [];
+        const today = new Date();
+        for (let i = 0; i < 7; i++) {
+            const d = new Date(today);
+            d.setDate(d.getDate() + i + 1);
+            if (d.getDay() === 0) continue; // sin domingos
+            dates.push({
+                label: d.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }),
+                value: d.toISOString().split('T')[0]
+            });
+        }
+        return dates.slice(0, 5);
+    }
+
+    function showDatePicker() {
+        const dates = getAvailableDates();
+        let html = '<div style="display:flex;flex-direction:column;gap:8px;">';
+        dates.forEach(d => html += `<div class="slot-card" data-date="${d.value}">${d.label} ➔</div>`);
+        html += '</div>';
+        addMessage('bot', html, true);
+        document.querySelectorAll('.slot-card[data-date]').forEach(card => {
+            card.addEventListener('click', function() {
+                if (!waitingForPicker) return;
+                waitingForPicker = false;
+                const val = this.dataset.date;
+                addMessage('user', `Fecha: ${val}`);
+                conversation.push({ role: 'user', content: `Fecha: ${val}` });
+                sendToServer();
+            });
+        });
+        waitingForPicker = true;
+        setQuickReplies([]);
+    }
+
+    function showTimePicker() {
+        const times = ['09:30','10:15','11:00','12:30','16:00','17:15','18:45'];
+        let html = '<div style="display:flex;flex-wrap:wrap;gap:8px;">';
+        times.forEach(t => html += `<div class="slot-card" style="display:inline-block;width:auto;padding:8px 14px;" data-time="${t}">${t}</div>`);
+        html += '</div>';
+        addMessage('bot', html, true);
+        document.querySelectorAll('.slot-card[data-time]').forEach(card => {
+            card.addEventListener('click', function() {
+                if (!waitingForPicker) return;
+                waitingForPicker = false;
+                const val = this.dataset.time;
+                addMessage('user', `Hora: ${val}`);
+                conversation.push({ role: 'user', content: `Hora: ${val}` });
+                sendToServer();
+            });
+        });
+        waitingForPicker = true;
+        setQuickReplies([]);
+    }
+
+    // ── Comunicación con el servidor ──────────────────────
+    async function sendToServer() {
+        showTyping();
+        sendBtn.disabled = true;
+        userInput.disabled = true;
+        try {
+            const resp = await fetch(SERVER_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ messages: conversation })
+            });
+            const data = await resp.json();
+            if (data.error) {
+                addMessage('bot', `Error: ${data.error}`);
+            } else {
+                const reply = data.reply;
+                conversation.push({ role: 'assistant', content: reply });
+                if (reply.includes('[SHOW_DATES]')) {
+                    const clean = reply.replace('[SHOW_DATES]', '').trim();
+                    if (clean) addMessage('bot', clean);
+                    showDatePicker();
+                } else if (reply.includes('[SHOW_TIMES]')) {
+                    const clean = reply.replace('[SHOW_TIMES]', '').trim();
+                    if (clean) addMessage('bot', clean);
+                    showTimePicker();
+                } else {
+                    addMessage('bot', reply);
+                    setQuickReplies([]);
+                }
+            }
+        } catch (e) {
+            addMessage('bot', 'No se pudo conectar con el servidor.');
+        } finally {
+            hideTyping();
+            sendBtn.disabled = false;
+            userInput.disabled = false;
+            userInput.focus();
+        }
+    }
+
+    function handleUserMessage(text) {
+        if (!text.trim() || waitingForPicker) return;
+        addMessage('user', text);
+        conversation.push({ role: 'user', content: text });
+        sendToServer();
+        userInput.value = '';
+    }
+
+    // ── Inicio ───────────────────────────────────────────
+    window.addEventListener('load', () => {
+        const welcome = `¡Hola! Soy ${BRANDING.recepcionistaNombre}, recepcionista de ${BRANDING.clinicName}. ¿En qué puedo ayudarte? 😊`;
+        addMessage('bot', welcome);
+        conversation.push({ role: 'assistant', content: welcome });
+        setQuickReplies([
+            { text: '🦷 Quiero pedir cita', value: 'Quiero pedir cita', primary: true },
+            { text: '💰 Ver precios', value: 'Ver precios' },
+            { text: '📍 Dónde estáis', value: 'Dónde estáis' }
+        ]);
+
+        sendBtn.addEventListener('click', () => {
+            const text = userInput.value.trim();
+            if (text) handleUserMessage(text);
+        });
+        userInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                const text = userInput.value.trim();
+                if (text) handleUserMessage(text);
+            }
+        });
+    });
+</script>
+</body>
+</html>
